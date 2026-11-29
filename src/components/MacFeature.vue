@@ -172,7 +172,7 @@ const selected = ref(screens[0]!)
   background: var(--fw-ink);
 }
 
-:global(.js) .picker {
+.js .picker {
   display: flex;
 }
 
