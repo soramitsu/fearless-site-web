@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { macAppUrl } from '~/lib/appLinks'
+
 const benefits = [
   { icon: 'networks', to: 50, suffix: '+', subline: 'networks' },
   { icon: 'users', to: 250, suffix: 'k+', subline: 'users' },
@@ -25,6 +27,7 @@ const isTrailerOpen = ref(false)
         </p>
         <div class="tier buttons mb-l" style="--tier: 3">
           <GetAppButtons accent />
+          <Button :href="macAppUrl" title="Get Mac app" icon="appstore" target="_blank" accent />
           <button class="trailer-button press px-s py-xs text-s" type="button" @click="isTrailerOpen = true">
             Watch the trailer
           </button>

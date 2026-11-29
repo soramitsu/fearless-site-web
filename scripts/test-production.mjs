@@ -154,7 +154,7 @@ try {
   const linkHrefs = (body, text) => [...body.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>((?:(?!<\/a>)[\s\S])*)<\/a>/g)]
     .filter(([, , content]) => content.includes(text)).map(([, href]) => href)
   const macStoreUrl = 'https://apps.apple.com/app/id1537251089?platform=mac'
-  for (const [path, label] of [['/', 'Get it on the Mac App Store'], ['/download', 'Fearless Wallet for Mac']]) {
+  for (const [path, label] of [['/', 'Get Mac app'], ['/', 'Get it on the Mac App Store'], ['/download', 'Fearless Wallet for Mac']]) {
     const body = await html(path)
     assert.deepEqual(linkHrefs(body, label), [macStoreUrl], `${path}: native Mac download`)
   }
