@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
 .scene {
   position: relative;
   perspective: 100rem;
-  margin-bottom: 9%;
+  margin-bottom: 13%;
 }
 
 .sun {
@@ -211,7 +211,7 @@ onBeforeUnmount(() => {
 .base {
   position: absolute;
   inset: 100% 0 auto;
-  aspect-ratio: 5 / 1;
+  aspect-ratio: 6 / 1;
   transform-origin: top center;
   transform: rotateX(77deg);
   border-radius: 0 0 2.5% 2.5% / 0 0 12% 12%;
@@ -304,6 +304,12 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 799px) {
+  .scene {
+    width: 92%;
+    max-width: 58rem;
+    margin-inline: auto;
+  }
+
   .stage {
     overflow: clip;
   }
@@ -345,8 +351,12 @@ onBeforeUnmount(() => {
   }
 
   .stage {
-    padding-inline: var(--space-xs) var(--space-m);
+    padding-inline: var(--space-xs) var(--space-xl);
     padding-bottom: var(--space-l);
+  }
+
+  .computer {
+    width: 84%;
   }
 }
 
