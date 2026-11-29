@@ -16,7 +16,7 @@ const selected = ref(screens[0]!)
       <div class="copy">
         <h2 id="mac-title" class="mb-s">Fearless Wallet <span>for Mac</span></h2>
         <p class="text-s mb-m">
-          Explore your portfolio, inspect a balance, and send DOT or ETH from your desktop.
+          Explore your portfolio, inspect a balance, and send XOR, BTC, or ETH from your desktop.
           Approve transfers with Touch ID on supported Macs.
         </p>
         <Button :href="macAppUrl" title="Get it on the Mac App Store" icon="appstore" accent />
