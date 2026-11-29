@@ -57,17 +57,6 @@ const selected = ref(screens[0]!)
   background: var(--fw-ink);
 }
 
-/* Let the sunset illuminate the display while the copy stays on ink. */
-.feature::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(180deg, var(--fw-ink) 0%, rgba(26, 14, 62, .92) 33%, rgba(58, 16, 96, .14) 68%, rgba(18, 10, 46, .75) 100%),
-    url('/brand/sky.webp') center bottom / auto 75% no-repeat;
-}
-
 .copy {
   position: relative;
   z-index: 1;
@@ -210,12 +199,30 @@ const selected = ref(screens[0]!)
   box-shadow: inset 0 0 0 5px var(--fw-ink);
 }
 
+@media (max-width: 799px) {
+  .stage {
+    overflow: clip;
+    background:
+      linear-gradient(180deg, var(--fw-ink), rgba(26, 14, 62, .2) 30%, transparent 55%, rgba(18, 10, 46, .8)),
+      url('/brand/sky.webp') center / cover;
+  }
+
+  .sun {
+    top: 55%;
+    width: 85%;
+  }
+}
+
 @media (min-width: 800px) {
   .feature {
     grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   }
 
   .feature::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background:
       linear-gradient(90deg, var(--fw-ink) 2%, rgba(26, 14, 62, .95) 27%, rgba(45, 12, 66, .35) 55%, transparent 80%),
       linear-gradient(0deg, rgba(18, 10, 46, .72), transparent 36%),
