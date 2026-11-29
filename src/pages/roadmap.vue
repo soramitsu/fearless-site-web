@@ -6,7 +6,7 @@ const roadmap = [{
   title: 'Available as of November 2026',
   items: [
     'The Yatagarasu redesign in the iOS app, the Android app and the Chrome extension',
-    'Bitcoin and Solana in all three apps, including sending',
+    'Send Bitcoin and Solana on iOS, Android, and the Chrome extension',
     'DOT and KSM staking on Asset Hub in the iOS and Android apps',
     'Taira testnet in the Chrome extension: balance, history and sending testnet XOR',
     'One searchable asset list',

@@ -12,7 +12,7 @@ const networks: Record<string, FeaturedNetwork> = {
     shortName: 'BTC',
     icon: '/networks/bitcoin.svg',
     description: [
-      'Fearless Wallet supports Bitcoin in all three apps: iOS, Android and the Chrome extension.',
+      'Fearless Wallet supports Bitcoin on iOS, Android, and the Chrome extension.',
       'You can view your Bitcoin address, check your balance and transaction history, and send BTC.',
     ],
   },
@@ -22,7 +22,7 @@ const networks: Record<string, FeaturedNetwork> = {
     shortName: 'SOL',
     icon: '/networks/solana.svg',
     description: [
-      'Fearless Wallet supports Solana in all three apps: iOS, Android and the Chrome extension. SOL pays transaction fees on Solana.',
+      'Fearless Wallet supports Solana on iOS, Android, and the Chrome extension. SOL pays transaction fees on Solana.',
       'The extension uses public RPC nodes with automatic failover to check balances and send transactions. Open the linked block explorer to view your history.',
     ],
   },

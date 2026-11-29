@@ -153,6 +153,11 @@ try {
   const chromeExtensionUrl = 'https://chromewebstore.google.com/detail/fearless-wallet/nhlnehondigmgckngjomcpcefcdplmgc'
   const linkHrefs = (body, text) => [...body.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>((?:(?!<\/a>)[\s\S])*)<\/a>/g)]
     .filter(([, , content]) => content.includes(text)).map(([, href]) => href)
+  const macStoreUrl = 'https://apps.apple.com/app/id1537251089?platform=mac'
+  for (const [path, label] of [['/', 'Get it on the Mac App Store'], ['/download', 'Fearless Wallet for Mac']]) {
+    const body = await html(path)
+    assert.deepEqual(linkHrefs(body, label), [macStoreUrl], `${path}: native Mac download`)
+  }
   for (const [path, count] of [['/', 2], ['/bitcoin-wallet', 1]]) {
     const body = await html(path)
     assert.deepEqual(linkHrefs(body, 'Get extension'), Array(count).fill(chromeExtensionUrl), `${path}: Get extension`)

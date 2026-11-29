@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { androidApkUrl, androidAppUrl, chromeExtensionUrl, iosAppUrl } from '~/lib/appLinks'
+import { androidApkUrl, androidAppUrl, chromeExtensionUrl, iosAppUrl, macAppUrl } from '~/lib/appLinks'
 
 const links = [{
   icon: "chrome",
   title: "Fearless Wallet for Chrome",
   description: "Easily access and manage your Fearless Wallet directly from your browser with our Chrome extension.",
   href: chromeExtensionUrl,
+},
+{
+  icon: "desktop",
+  title: "Fearless Wallet for Mac",
+  description: "Get the native desktop app from the Mac App Store. Requires macOS 14 Sonoma or later.",
+  href: macAppUrl,
 },
 {
   icon: "appstore",
@@ -28,7 +34,7 @@ const links = [{
 
 const title = 'Download Fearless Wallet - Open-Source Self-Custody Multichain Wallet',
   description =
-    'Download the latest version of Fearless Wallet for browser, iOS, and Android. Use one Universal Wallet phrase for supported Bitcoin, Solana, TON, EVM, Polkadot, and SORA accounts.',
+    'Download the latest version of Fearless Wallet for Mac, iOS, Android, or Chrome. Choose the official self-custody wallet app for your device.',
   keywords =
     'crypto wallet apps, wallet app, wallet web, download, browser wallet, cryptowallet, crypto, multichain wallet, cryptowallet, crypto wallet, wallet, blockchain, buy, sell, bitcoin, btc, ethereum, eth, shiba inu, doge, self custody, web3 ,digital art, nft, exchange, swap, bridge'
 
@@ -54,11 +60,11 @@ useSchemaOrg([
     mainEntity: {
       "@type": "SoftwareApplication",
       name: "Fearless Wallet",
-      operatingSystem: "iOS, Android, Chrome",
+      operatingSystem: "macOS, iOS, Android, Chrome",
       applicationCategory: "FinanceApplication",
-      description: "Fearless Wallet is an open-source self-custody wallet for browser, iOS, and Android.",
+      description: "Fearless Wallet is an open-source self-custody wallet for Mac, iOS, Android, and Chrome.",
       downloadUrl: "https://fearlesswallet.io/download",
-      installUrl: [chromeExtensionUrl, iosAppUrl, androidAppUrl],
+      installUrl: [chromeExtensionUrl, macAppUrl, iosAppUrl, androidAppUrl],
       isAccessibleForFree: true,
       offers: {
         "@type": "Offer",
@@ -85,9 +91,8 @@ useSchemaOrg([
     </h2>
 
     <p>
-      Welcome to the official download page for Fearless Wallet. The maintained wallet apps are the browser extension,
-      the iOS app, and the Android app. Each app is being aligned around Universal Wallet support so one recovery phrase
-      gives you accounts across Bitcoin, Solana, TON, EVM, Polkadot/Substrate, and SORA ecosystems. If you created
+      Choose Fearless Wallet for Mac, iOS, Android, or Chrome. Your recovery phrase restores accounts on the networks
+      supported by each app. If you created
       your wallet with a custom derivation passphrase (the text after /// in its derivation path), keep it with your
       phrase: without it, some addresses can differ.
     </p>
@@ -100,8 +105,7 @@ useSchemaOrg([
 
     <ul>
       <li>
-        <b class="color-accent">Cross-Platform Compatibility:</b> Manage your wallet in the browser extension, on iOS,
-        or on Android.
+        <b class="color-accent">Cross-Platform Compatibility:</b> Manage your wallet on Mac, iOS, Android, or in the browser extension.
       </li>
       <li>
         <b class="color-accent">Self-Custody:</b> Your wallet is controlled by your recovery phrase. Fearless Wallet

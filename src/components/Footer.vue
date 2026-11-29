@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { androidApkUrl, androidAppUrl, chromeExtensionUrl, iosAppUrl } from '~/lib/appLinks'
+import { androidApkUrl, androidAppUrl, chromeExtensionUrl, iosAppUrl, macAppUrl } from '~/lib/appLinks'
 
 type Link = {
   title: string
@@ -34,6 +34,10 @@ const downloadLinks: Link[] = [{
   title: 'Chrome extension',
   href: chromeExtensionUrl,
   icon: 'chrome'
+}, {
+  title: 'Mac App Store',
+  href: macAppUrl,
+  icon: 'desktop'
 }, {
   title: 'iOS (App Store)',
   href: iosAppUrl,
