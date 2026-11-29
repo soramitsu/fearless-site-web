@@ -21,6 +21,12 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   modules: ['@nuxt/image', '@nuxt/content', '@nuxtjs/sitemap'],
 
+  // The homepage bundle already contains the hero styles. Link it from the
+  // initial HTML so hydration doesn't discover its stylesheet a round trip later.
+  features: {
+    inlineStyles: id => Boolean(id?.includes('.vue') && !id.endsWith('/pages/index.vue') && !id.includes('/components/Hero/')),
+  },
+
   hooks: {
     'build:manifest'(manifest) {
       // Nuxt otherwise emits an HTML prefetch hint for this lazy component,

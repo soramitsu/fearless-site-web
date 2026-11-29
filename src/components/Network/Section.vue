@@ -27,7 +27,9 @@ onBeforeUnmount(() => observer?.disconnect())
   <section ref="section" class="w px-3xs">
     <div v-reveal class="rounded-s bg-block lit px-l pt-xxl text-center networks">
       <ShikibanLattice />
-      <LazyNetworkVisual v-if="loadVisual" :icons="icons" class="bg rounded-s" />
+      <div class="bg rounded-s">
+        <LazyNetworkVisual v-if="loadVisual" :icons="icons" style="height: 100%" />
+      </div>
       <ShikibanMarks />
       <h2 class="w-narrow mb-s">
         <span class="color-accent">{{ roundedCount }}+ Networks</span> including Bitcoin, Solana, TON, Ethereum, and Polkadot
@@ -57,6 +59,6 @@ onBeforeUnmount(() => observer?.disconnect())
   left: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  overflow: hidden;
 }
 </style>
