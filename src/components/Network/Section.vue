@@ -4,13 +4,30 @@ import { networks } from './networks'
 const supportedNetworks = networks.filter(network => network.availability !== 'gated')
 const roundedCount = Math.floor(supportedNetworks.length / 10) * 10
 const icons = [...new Set(supportedNetworks.map(network => network.icon))].slice(0, 32)
+
+const section = ref<HTMLElement>()
+const loadVisual = ref(false)
+let observer: IntersectionObserver | undefined
+
+onMounted(() => {
+  if (!section.value || !('IntersectionObserver' in window)) return
+  observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      observer?.disconnect()
+      loadVisual.value = true
+    }
+  }, { rootMargin: '200px 0px' })
+  observer.observe(section.value)
+})
+
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <section class="w px-3xs">
+  <section ref="section" class="w px-3xs">
     <div v-reveal class="rounded-s bg-block lit px-l pt-xxl text-center networks">
       <ShikibanLattice />
-      <NetworkVisual :icons="icons" class="bg rounded-s" />
+      <LazyNetworkVisual v-if="loadVisual" :icons="icons" class="bg rounded-s" />
       <ShikibanMarks />
       <h2 class="w-narrow mb-s">
         <span class="color-accent">{{ roundedCount }}+ Networks</span> including Bitcoin, Solana, TON, Ethereum, and Polkadot
