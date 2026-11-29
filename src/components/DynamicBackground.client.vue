@@ -125,7 +125,9 @@ const fragment = /* glsl */ `
 
 let stop: (() => void) | undefined
 
-onMounted(() => {
+onMounted(async () => {
+  // Nuxt swaps the server placeholder for this client-only canvas after mount.
+  await nextTick()
   if (!el.value) return
   const width = Math.max(1, window.innerWidth)
   const height = Math.max(1, window.innerHeight)
