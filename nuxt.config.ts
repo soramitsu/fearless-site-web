@@ -21,6 +21,15 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   modules: ['@nuxt/image', '@nuxt/content', '@nuxtjs/sitemap'],
 
+  hooks: {
+    'build:manifest'(manifest) {
+      // Nuxt otherwise emits an HTML prefetch hint for this lazy component,
+      // downloading Matter.js before the section's visibility observer fires.
+      const physics = manifest['components/Network/Visual.client.vue']
+      if (physics) physics.prefetch = false
+    },
+  },
+
   content: {
     sources: {
       content: { driver: 'fs', base: fileURLToPath(new URL('./src/content', import.meta.url)) },

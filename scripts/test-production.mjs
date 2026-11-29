@@ -200,6 +200,15 @@ try {
   // layers in the hero, fonts served from this site, and motion that waits
   // for the head script instead of hiding anything in the server's HTML.
   const home = await html('/')
+  // Lazy components can still be fetched by the browser's HTML resource hints.
+  // Check the served chunks so this also catches Matter bundled into the page.
+  const hintedScripts = [...home.matchAll(/<link\b[^>]*\bhref="(\/_nuxt\/[^"]+\.js)"[^>]*>/g)]
+  assert.ok(hintedScripts.length > 0, 'Home advertises its startup modules')
+  for (const [, path] of hintedScripts) {
+    const response = await fetch(base + path)
+    assert.equal(response.status, 200, path)
+    assert.ok(!(await response.text()).includes('matter-js:'), `Home downloads network physics early: ${path}`)
+  }
   assert.match(home, /<img[^>]*src="\/logo\.svg"[^>]*alt="Fearless Wallet"/, 'Header lockup')
   assert.match(await (await fetch(`${base}/logo.svg`)).text(), /aria-label="Fearless"/, 'Lockup is the brand master')
   for (const marker of ['/brand/crow-idle.webm', '/brand/crow-poster.webp', '/hero/card.svg', '/hero/row-xor.svg', "Hear the crow's call", 'Your keys. Every chain.']) {
