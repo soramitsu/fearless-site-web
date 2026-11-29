@@ -7,11 +7,77 @@ const screens = [
   { label: 'Send review', file: 'mac-send-review', alt: 'Mac transfer review showing the recipient, network, and fee for a sample DOT transfer' },
 ]
 const selected = ref(screens[0]!)
+const feature = ref<HTMLElement>()
+const stage = ref<HTMLElement>()
+
+// Move the viewpoint across parallel planes. The lid stays level while the
+// sunset, solar figure, and front of the keyboard travel at different depths.
+let pointer: { x: number, y: number } | undefined
+let visible = false
+let frame = 0
+let motion: MediaQueryList | undefined
+let observer: IntersectionObserver | undefined
+const clamp = (value: number) => Math.max(-1, Math.min(1, value))
+
+function updateView() {
+  frame = 0
+  if (!feature.value || !stage.value || !motion?.matches) return
+  const box = stage.value.getBoundingClientRect()
+  if (!box.width || !box.height) return
+  const x = pointer ? clamp(2 * (pointer.x - box.left) / box.width - 1) : 0
+  const y = pointer ? clamp(2 * (pointer.y - box.top) / box.height - 1) : 0
+  const scroll = clamp((window.innerHeight - 2 * box.top - box.height) / (window.innerHeight + box.height))
+  const style = feature.value.style
+  style.setProperty('--view-x', x.toFixed(3))
+  style.setProperty('--view-y', y.toFixed(3))
+  style.setProperty('--scroll', scroll.toFixed(3))
+}
+
+function scheduleView() {
+  if (visible && motion?.matches && !frame) frame = requestAnimationFrame(updateView)
+}
+
+function movePointer(event: PointerEvent) {
+  if (event.pointerType === 'touch' || !motion?.matches) return
+  pointer = { x: event.clientX, y: event.clientY }
+  scheduleView()
+}
+
+function resetPointer() {
+  pointer = undefined
+  scheduleView()
+}
+
+onMounted(() => {
+  motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
+  motion.addEventListener('change', resetPointer)
+  if (stage.value && 'IntersectionObserver' in window) {
+    observer = new IntersectionObserver(([entry]) => {
+      visible = !!entry?.isIntersecting
+      if (!visible) pointer = undefined
+      scheduleView()
+    })
+    observer.observe(stage.value)
+  } else {
+    visible = true
+    scheduleView()
+  }
+  window.addEventListener('scroll', scheduleView, { passive: true })
+  window.addEventListener('resize', scheduleView)
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  observer?.disconnect()
+  motion?.removeEventListener('change', resetPointer)
+  window.removeEventListener('scroll', scheduleView)
+  window.removeEventListener('resize', scheduleView)
+})
 </script>
 
 <template>
   <section id="mac" class="w px-3xs" aria-labelledby="mac-title">
-    <div class="feature lit rounded-s">
+    <div ref="feature" class="feature lit rounded-s">
       <ShikibanMarks />
       <div class="copy">
         <h2 id="mac-title" class="mb-s">Fearless Wallet <span>for Mac</span></h2>
@@ -22,14 +88,16 @@ const selected = ref(screens[0]!)
         <Button :href="macAppUrl" title="Get it on the Mac App Store" icon="appstore" accent />
         <p class="requirement mt-xs">Requires macOS 14 Sonoma or later.</p>
       </div>
-      <div class="stage">
-        <div class="sun"><ShikibanSolar :groups="['ring', 'hexagram', 'ray']" /></div>
-        <div v-reveal class="computer">
-          <div class="display">
-            <img id="mac-preview" :src="`/features/${selected.file}.webp`" :alt="selected.alt"
-              width="1286" height="804" loading="lazy" decoding="async" />
+      <div ref="stage" class="stage" @pointermove="movePointer" @pointerleave="resetPointer" @pointercancel="resetPointer">
+        <div class="scene">
+          <div class="sun"><ShikibanSolar :groups="['ring', 'hexagram', 'ray']" /></div>
+          <div class="computer">
+            <div class="display">
+              <img id="mac-preview" :src="`/features/${selected.file}.webp`" :alt="selected.alt"
+                width="1286" height="804" loading="lazy" decoding="async" />
+            </div>
+            <div class="base" aria-hidden="true"></div>
           </div>
-          <div class="base" aria-hidden="true"></div>
         </div>
         <fieldset class="picker">
           <legend class="visually-hidden">Preview a Mac wallet screen</legend>
@@ -98,6 +166,12 @@ const selected = ref(screens[0]!)
   padding: clamp(4.6rem, 8vw, 10rem) 1.4rem var(--space-m);
 }
 
+.scene {
+  position: relative;
+  perspective: 100rem;
+  margin-bottom: 9%;
+}
+
 .sun {
   position: absolute;
   pointer-events: none;
@@ -106,23 +180,25 @@ const selected = ref(screens[0]!)
   aspect-ratio: 1;
   left: 50%;
   top: 43%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) translateZ(-14rem) scale(1.14);
   opacity: .72;
 }
 
 .computer {
   position: relative;
-  filter: drop-shadow(0 1.8rem 1.6rem rgba(12, 4, 27, .65));
+  width: 88%;
+  margin-inline: auto;
+  transform-style: preserve-3d;
+  transform: translateZ(5rem) scale(.95);
 }
 
 .display {
-  margin: 0 auto;
-  width: 88%;
+  position: relative;
   padding: 1.25% 1.25% 1.8%;
   border: 1px solid #bda7b9;
   border-radius: 2.4% 2.4% 1% 1% / 4% 4% 2% 2%;
   background: #160f1e;
-  box-shadow: inset 0 1px 2px #79667d;
+  box-shadow: inset 0 1px 2px #79667d, 0 1.6rem 2.5rem rgba(12, 4, 27, .55);
 }
 
 .display img {
@@ -133,20 +209,48 @@ const selected = ref(screens[0]!)
 }
 
 .base {
-  position: relative;
-  height: clamp(.8rem, 1vw, 1.5rem);
-  border-radius: 2px 2px 8% 8% / 12% 12% 88% 88%;
-  background: linear-gradient(180deg, #eee1e5 0%, #b7a8b8 28%, #746779 60%, #392b43 100%);
+  position: absolute;
+  inset: 100% 0 auto;
+  aspect-ratio: 5 / 1;
+  transform-origin: top center;
+  transform: rotateX(77deg);
+  border-radius: 0 0 2.5% 2.5% / 0 0 12% 12%;
+  background: linear-gradient(100deg, #ada2b2, #e5dfe6 36%, #b3a7b7 78%, #948799);
+  box-shadow: inset 0 -4px 1px #786f82, 0 5px 0 #5c5367;
+}
+
+/* The key wells and trackpad lie on the deck, hinged to the screen. */
+.base::before,
+.base::after {
+  content: '';
+  position: absolute;
+  border-radius: 3px;
 }
 
 .base::before {
-  content: '';
-  display: block;
-  margin: auto;
-  width: 14%;
-  height: 43%;
-  border-radius: 0 0 1rem 1rem;
-  background: #665668;
+  inset: 7% 8% 36%;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 20%, #a198a9 20% 25%),
+    repeating-linear-gradient(90deg, #332d3e 0 5.7%, #a198a9 5.7% 6.3%);
+}
+
+.base::after {
+  inset: 68% 36% 7%;
+  border: 1px solid #817989;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene {
+    perspective-origin: calc(50% + var(--view-x, 0) * 45%)
+      clamp(5%, calc(50% + var(--view-y, 0) * 25% + var(--scroll, 0) * 85%), 95%);
+    transition: perspective-origin var(--d-255) var(--ease-glide);
+  }
+
+  .feature::before,
+  .stage::before {
+    transform: translate3d(calc(var(--view-x, 0) * 3rem), calc(var(--view-y, 0) * 1rem + var(--scroll, 0) * 2rem), 0);
+    transition: transform var(--d-255) var(--ease-glide);
+  }
 }
 
 .picker {
@@ -202,6 +306,13 @@ const selected = ref(screens[0]!)
 @media (max-width: 799px) {
   .stage {
     overflow: clip;
+  }
+
+  .stage::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -3.2rem;
     background:
       linear-gradient(180deg, var(--fw-ink), rgba(26, 14, 62, .2) 30%, transparent 55%, rgba(18, 10, 46, .8)),
       url('/brand/sky.webp') center / cover;
@@ -221,7 +332,7 @@ const selected = ref(screens[0]!)
   .feature::before {
     content: '';
     position: absolute;
-    inset: 0;
+    inset: -3.2rem;
     z-index: -1;
     background:
       linear-gradient(90deg, var(--fw-ink) 2%, rgba(26, 14, 62, .95) 27%, rgba(45, 12, 66, .35) 55%, transparent 80%),
@@ -236,21 +347,6 @@ const selected = ref(screens[0]!)
   .stage {
     padding-inline: var(--space-xs) var(--space-m);
     padding-bottom: var(--space-l);
-  }
-
-  .computer {
-    rotate: -2deg;
-  }
-}
-
-@media (min-width: 800px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .computer {
-    transition: rotate var(--d-510) var(--ease-settle);
-  }
-
-  .stage:hover .computer,
-  .stage:focus-within .computer {
-    rotate: 0deg;
   }
 }
 
