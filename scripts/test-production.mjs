@@ -200,6 +200,12 @@ try {
   // layers in the hero, fonts served from this site, and motion that waits
   // for the head script instead of hiding anything in the server's HTML.
   const home = await html('/')
+  const staticHome = await readFile('.output/public/index.html', 'utf8')
+  for (const path of ['/', '/?utm_source=wallet']) {
+    const response = await fetch(base + path)
+    assert.equal(response.status, 200, path)
+    assert.ok(await response.text() === staticHome, `Expected prerendered home at ${path}`)
+  }
   // Lazy components can still be fetched by the browser's HTML resource hints.
   // Check the served chunks so this also catches Matter bundled into the page.
   const hintedScripts = [...home.matchAll(/<link\b[^>]*\bhref="(\/_nuxt\/[^"]+\.js)"[^>]*>/g)]

@@ -29,10 +29,12 @@ export default defineNuxtConfig({
 
   hooks: {
     'build:manifest'(manifest) {
-      // Nuxt otherwise emits an HTML prefetch hint for this lazy component,
-      // downloading Matter.js before the section's visibility observer fires.
-      const physics = manifest['components/Network/Visual.client.vue']
-      if (physics) physics.prefetch = false
+      // Wait for section visibility and the motion preference before fetching
+      // either network graphic. Nuxt otherwise prefetches both from the HTML.
+      for (const component of ['components/Network/Visual.client.vue', 'components/Network/Still.vue']) {
+        const chunk = manifest[component]
+        if (chunk) chunk.prefetch = false
+      }
     },
   },
 
@@ -65,6 +67,7 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/': { prerender: true },
     '/.well-known/assetlinks.json': {
       headers: {
         'cache-control': 'public, max-age=300, must-revalidate',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Engine, Render, Runner, Bodies, Body, Composite, Events, MouseConstraint, Mouse } from 'matter-js'
+import { coinRadius, networkWorldArea } from '~/lib/networkCoins'
 
 const { icons } = defineProps<{ icons: string[] }>()
 
@@ -12,11 +13,6 @@ let dispose: (() => void) | undefined
 onMounted(async () => {
   await nextTick()
   if (!canvas.value || !parent.value) return
-
-  // Visitors who ask for reduced motion get the coins at rest: no falling,
-  // no dragging. The setting is followed while the page is open.
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  let still = reduced.matches
 
   // create an engine
 
@@ -53,8 +49,7 @@ onMounted(async () => {
   }
   const wallWidth = 1000
   const wallHeight = 1600
-  const ethalonArea = 600000
-  const multiplayer = Math.sqrt(ethalonArea / (parent.value.clientWidth * parent.value.clientHeight))
+  const multiplayer = Math.sqrt(networkWorldArea / (parent.value.clientWidth * parent.value.clientHeight))
   const width = parent.value.clientWidth * multiplayer
   const height = parent.value.clientHeight * multiplayer
 
@@ -65,10 +60,8 @@ onMounted(async () => {
 
   // create chain icons
 
-  const elementSize = 18
-
   const chains = icons.map((icon, i) => {
-    const size = elementSize + icons.length - i
+    const size = coinRadius(icons.length, i)
     return Bodies.circle(Math.random() * width, Math.random() * height / 1.5, size, {
       density: 0.0006,
       frictionAir: 0.01,
@@ -86,8 +79,6 @@ onMounted(async () => {
 
   Composite.add(world, [top, floor, leftWall, rightWall, ...chains])
 
-  // Each MouseConstraint registers an engine listener that survives removal
-  // from the world. Keep one for this engine across preference changes.
   const mouse = Mouse.create(render.canvas)
   const mouseConstraint = MouseConstraint.create(engine, {
     mouse,
@@ -100,32 +91,9 @@ onMounted(async () => {
 
   // Matter stores these DOM listeners on Mouse but omits them from its types.
   const handlers = mouse as Mouse & Record<'mousemove' | 'mousedown' | 'mouseup' | 'mousewheel', EventListener>
-  const setMouseEnabled = (enabled: boolean) => {
-    if (enabled) {
-      Mouse.setElement(mouse, render.canvas)
-      Composite.add(world, mouseConstraint)
-    } else {
-      for (const [name, handler] of [
-        ['mousemove', handlers.mousemove],
-        ['mousedown', handlers.mousedown],
-        ['mouseup', handlers.mouseup],
-        ['touchmove', handlers.mousemove],
-        ['touchstart', handlers.mousedown],
-        ['touchend', handlers.mouseup],
-      ] as const) {
-        mouse.element.removeEventListener(name, handler)
-      }
-      // A release can occur while the handlers are detached.
-      mouse.button = -1
-      mouseConstraint.constraint.bodyB = null
-      Mouse.clearSourceEvents(mouse)
-      Composite.remove(world, mouseConstraint)
-    }
-    // Both create and setElement bind the wheel. Keep it available for scrolling.
-    mouse.element.removeEventListener('wheel', handlers.mousewheel)
-  }
-
-  setMouseEnabled(!still)
+  Composite.add(world, mouseConstraint)
+  // Leave the wheel available for scrolling the page.
+  mouse.element.removeEventListener('wheel', handlers.mousewheel)
 
   // fit the render viewport to the scene
 
@@ -133,49 +101,6 @@ onMounted(async () => {
     min: { x: 0, y: 0 },
     max: { x: width, y: height }
   })
-
-  // The still picture: let the coins fall and settle unseen, a slice of the
-  // work per frame so the page stays responsive, then draw them once their
-  // pictures have loaded.
-
-  let settleFrame = 0
-  let stillTimer: ReturnType<typeof setTimeout> | undefined
-  let settled = false
-  let disposed = false
-  const pictures = () => Promise.all(icons.map(src => new Promise<void>(resolve => {
-    const image = new Image()
-    image.onload = image.onerror = () => resolve()
-    image.src = src
-  })))
-
-  const drawStill = () => {
-    if (disposed) return
-    Render.world(render)
-    clearTimeout(stillTimer)
-    stillTimer = setTimeout(() => { if (!disposed && still) Render.world(render) }, 400)
-  }
-
-  const settle = () => {
-    if (settled || settleFrame) return
-    let steps = 0
-    const slice = () => {
-      settleFrame = 0
-      if (disposed || !still) return
-      for (let step = 0; step < 45; step++) Engine.update(engine, 1000 / 60)
-      steps += 45
-      if (steps < 900) {
-        settleFrame = requestAnimationFrame(slice)
-        return
-      }
-      settled = true
-      pictures().then(drawStill)
-    }
-    settleFrame = requestAnimationFrame(slice)
-  }
-
-  // create intersection observer
-
-  let inView = false
 
   const run = () => {
     Runner.run(runner, engine)
@@ -197,44 +122,18 @@ onMounted(async () => {
     Render.stop(render)
   }
 
-  const observer = new IntersectionObserver(function (entries) {
-    entries.forEach(entry => {
-      inView = entry.isIntersecting
-      if (still) {
-        if (inView) settle()
-      } else if (inView) {
-        run()
-      } else {
-        stop()
-      }
-    })
+  const observer = new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1]
+    if (entry?.isIntersecting) run()
+    else stop()
   }, { rootMargin: '200px 0px' })
 
   observer.observe(canvas.value)
 
-  // The visitor changed the setting while the page was open.
-
-  const onPreference = () => {
-    if (still === reduced.matches) return
-    still = reduced.matches
-    setMouseEnabled(!still)
-    if (still) {
-      stop()
-      settled = false
-      if (inView) settle()
-    } else {
-      cancelAnimationFrame(settleFrame)
-      settleFrame = 0
-      if (inView) run()
-    }
-  }
-
-  reduced.addEventListener('change', onPreference)
-
   // resize canvas
 
   const resizeHandler = () => {
-    const multiplayer = Math.sqrt(ethalonArea / (parent.value.clientWidth * parent.value.clientHeight))
+    const multiplayer = Math.sqrt(networkWorldArea / (parent.value.clientWidth * parent.value.clientHeight))
     const width = parent.value.clientWidth * multiplayer
     const height = parent.value.clientHeight * multiplayer
 
@@ -251,21 +150,21 @@ onMounted(async () => {
       min: { x: 0, y: 0 },
       max: { x: width, y: height }
     })
-
-    if (still && settled) drawStill()
   }
 
   window.addEventListener('resize', resizeHandler)
 
   dispose = () => {
-    disposed = true
     window.removeEventListener('resize', resizeHandler)
-    reduced.removeEventListener('change', onPreference)
     observer.disconnect()
-    cancelAnimationFrame(settleFrame)
-    clearTimeout(stillTimer)
     stop()
-    setMouseEnabled(false)
+    for (const [name, handler] of [
+      ['mousemove', handlers.mousemove], ['mousedown', handlers.mousedown], ['mouseup', handlers.mouseup],
+      ['touchmove', handlers.mousemove], ['touchstart', handlers.mousedown], ['touchend', handlers.mouseup],
+    ] as const) {
+      mouse.element.removeEventListener(name, handler)
+    }
+    Mouse.clearSourceEvents(mouse)
     Events.off(engine, 'beforeUpdate')
     Composite.clear(world, false)
     Engine.clear(engine)

@@ -7,10 +7,16 @@ const icons = [...new Set(supportedNetworks.map(network => network.icon))].slice
 
 const section = ref<HTMLElement>()
 const loadVisual = ref(false)
+const reducedMotion = ref(false)
+let preference: MediaQueryList | undefined
 let observer: IntersectionObserver | undefined
+const syncMotion = () => { reducedMotion.value = !!preference?.matches }
 
 onMounted(() => {
   if (!section.value || !('IntersectionObserver' in window)) return
+  preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+  syncMotion()
+  preference.addEventListener('change', syncMotion)
   observer = new IntersectionObserver(entries => {
     if (entries.some(entry => entry.isIntersecting)) {
       observer?.disconnect()
@@ -20,7 +26,10 @@ onMounted(() => {
   observer.observe(section.value)
 })
 
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  preference?.removeEventListener('change', syncMotion)
+})
 </script>
 
 <template>
@@ -28,7 +37,10 @@ onBeforeUnmount(() => observer?.disconnect())
     <div v-reveal class="rounded-s bg-block lit px-l pt-xxl text-center networks">
       <ShikibanLattice />
       <div class="bg rounded-s">
-        <LazyNetworkVisual v-if="loadVisual" :icons="icons" style="height: 100%" />
+        <template v-if="loadVisual">
+          <LazyNetworkStill v-if="reducedMotion" :icons="icons" />
+          <LazyNetworkVisual v-else :icons="icons" style="height: 100%" />
+        </template>
       </div>
       <ShikibanMarks />
       <h2 class="w-narrow mb-s">
