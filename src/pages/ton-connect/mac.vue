@@ -3,8 +3,8 @@ const title = 'Open Fearless Wallet for Mac'
 const description = 'Approve a TON Connect request in your installed Mac wallet.'
 useSeoMeta({ title, description, robots: 'noindex', referrer: 'no-referrer' })
 
-// Only the native wallet interprets and approves the request. Keep the SDK query
-// byte-for-byte, including escaped proof payloads and future protocol fields.
+// The router can display JSON punctuation literally after hydration. Form-encode
+// the query again for macOS, preserving proof payloads and additional SDK fields.
 const appLink = ref('')
 onMounted(() => {
   const search = window.location.search
@@ -15,7 +15,7 @@ onMounted(() => {
     if (params.getAll('v').length !== 1 || params.get('v') !== '2'
         || params.getAll('r').length !== 1 || !params.get('r')) return
   }
-  appLink.value = 'fearless-tc://' + search
+  appLink.value = 'fearless-tc://?' + params.toString()
 })
 </script>
 
