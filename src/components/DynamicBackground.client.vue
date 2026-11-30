@@ -5,6 +5,7 @@ import { Renderer, Program, Color, Mesh, Triangle } from 'ogl'
 // soft drifting glows, pink and ember, each under 18 % and one cycle a
 // minute, as behind the wallet home in the apps.
 const el = ref<HTMLCanvasElement>()
+const reducedMotion = useReducedMotion()
 
 // The Perlin field spans 1.25 lattice cells vertically, whatever the screen
 // size. Sample each cell 64 times per axis; the compositor interpolates
@@ -181,14 +182,13 @@ onMounted(async () => {
   })
 
   const mesh = new Mesh(gl, { geometry, program })
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)')
   let timer: number | undefined
 
   // If the browser takes the GPU context away, the decoration stops and the
   // plain background shows; nothing tries to draw on a lost context.
   const draw = () => {
     if (document.hidden || gl.isContextLost()) return
-    if (!still.matches) {
+    if (!reducedMotion.value) {
       program.uniforms.uTime.value = performance.now()
       program.uniforms.uScroll.value = window.scrollY
     }
@@ -201,7 +201,7 @@ onMounted(async () => {
     window.clearInterval(timer)
     draw()
     // The glows take a minute to orbit. Sample at 20 Hz even on 120 Hz displays.
-    if (!still.matches && !document.hidden) timer = window.setInterval(draw, 50)
+    if (!reducedMotion.value && !document.hidden) timer = window.setInterval(draw, 50)
   }
 
   const resize = () => {
@@ -215,7 +215,7 @@ onMounted(async () => {
 
   window.addEventListener('resize', resize)
   document.addEventListener('visibilitychange', run)
-  still.addEventListener('change', run)
+  const stopWatchingMotion = watch(reducedMotion, run)
   run()
 
   stop = () => {
@@ -223,7 +223,7 @@ onMounted(async () => {
     gl.canvas.removeEventListener('webglcontextlost', lost)
     window.removeEventListener('resize', resize)
     document.removeEventListener('visibilitychange', run)
-    still.removeEventListener('change', run)
+    stopWatchingMotion()
     geometry.remove()
     program.remove()
     stop = undefined

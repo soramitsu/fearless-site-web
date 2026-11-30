@@ -27,6 +27,10 @@ export default defineNuxtConfig({
     inlineStyles: id => Boolean(id?.includes('.vue') && !id.endsWith('/pages/index.vue') && !id.includes('/components/Hero/')),
   },
 
+  // Include the small home payload with the HTML on a direct visit. Nuxt
+  // still emits the payload file for navigation from another page.
+  experimental: { payloadExtraction: 'client' },
+
   hooks: {
     'build:manifest'(manifest) {
       // Wait for section visibility and the motion preference before fetching

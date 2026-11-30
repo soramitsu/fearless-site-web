@@ -7,16 +7,11 @@ const icons = [...new Set(supportedNetworks.map(network => network.icon))].slice
 
 const section = ref<HTMLElement>()
 const loadVisual = ref(false)
-const reducedMotion = ref(false)
-let preference: MediaQueryList | undefined
+const reducedMotion = useReducedMotion()
 let observer: IntersectionObserver | undefined
-const syncMotion = () => { reducedMotion.value = !!preference?.matches }
 
 onMounted(() => {
   if (!section.value || !('IntersectionObserver' in window)) return
-  preference = window.matchMedia('(prefers-reduced-motion: reduce)')
-  syncMotion()
-  preference.addEventListener('change', syncMotion)
   observer = new IntersectionObserver(entries => {
     if (entries.some(entry => entry.isIntersecting)) {
       observer?.disconnect()
@@ -26,10 +21,7 @@ onMounted(() => {
   observer.observe(section.value)
 })
 
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  preference?.removeEventListener('change', syncMotion)
-})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>

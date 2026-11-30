@@ -201,6 +201,7 @@ try {
   // for the head script instead of hiding anything in the server's HTML.
   const home = await html('/')
   const staticHome = await readFile('.output/public/index.html', 'utf8')
+  assert.doesNotMatch(home, /<(?:script|link)\b[^>]*(?:data-src|href)="\/_payload\.json/, 'Direct visits hydrate with inline data')
   for (const path of ['/', '/?utm_source=wallet']) {
     const response = await fetch(base + path)
     assert.equal(response.status, 200, path)
