@@ -153,6 +153,11 @@ try {
   const chromeExtensionUrl = 'https://chromewebstore.google.com/detail/fearless-wallet/nhlnehondigmgckngjomcpcefcdplmgc'
   const linkHrefs = (body, text) => [...body.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>((?:(?!<\/a>)[\s\S])*)<\/a>/g)]
     .filter(([, , content]) => content.includes(text)).map(([, href]) => href)
+  const macStoreUrl = 'https://apps.apple.com/app/id1537251089?platform=mac'
+  for (const [path, label] of [['/', 'Get Mac app'], ['/', 'Get it on the Mac App Store'], ['/download', 'Fearless Wallet for Mac']]) {
+    const body = await html(path)
+    assert.deepEqual(linkHrefs(body, label), [macStoreUrl], `${path}: native Mac download`)
+  }
   for (const [path, count] of [['/', 2], ['/bitcoin-wallet', 1]]) {
     const body = await html(path)
     assert.deepEqual(linkHrefs(body, 'Get extension'), Array(count).fill(chromeExtensionUrl), `${path}: Get extension`)
@@ -195,6 +200,22 @@ try {
   // layers in the hero, fonts served from this site, and motion that waits
   // for the head script instead of hiding anything in the server's HTML.
   const home = await html('/')
+  const staticHome = await readFile('.output/public/index.html', 'utf8')
+  assert.doesNotMatch(home, /<(?:script|link)\b[^>]*(?:data-src|href)="\/_payload\.json/, 'Direct visits hydrate with inline data')
+  for (const path of ['/', '/?utm_source=wallet']) {
+    const response = await fetch(base + path)
+    assert.equal(response.status, 200, path)
+    assert.ok(await response.text() === staticHome, `Expected prerendered home at ${path}`)
+  }
+  // Lazy components can still be fetched by the browser's HTML resource hints.
+  // Check the served chunks so this also catches Matter bundled into the page.
+  const hintedScripts = [...home.matchAll(/<link\b[^>]*\bhref="(\/_nuxt\/[^"]+\.js)"[^>]*>/g)]
+  assert.ok(hintedScripts.length > 0, 'Home advertises its startup modules')
+  for (const [, path] of hintedScripts) {
+    const response = await fetch(base + path)
+    assert.equal(response.status, 200, path)
+    assert.ok(!(await response.text()).includes('matter-js:'), `Home downloads network physics early: ${path}`)
+  }
   assert.match(home, /<img[^>]*src="\/logo\.svg"[^>]*alt="Fearless Wallet"/, 'Header lockup')
   assert.match(await (await fetch(`${base}/logo.svg`)).text(), /aria-label="Fearless"/, 'Lockup is the brand master')
   for (const marker of ['/brand/crow-idle.webm', '/brand/crow-poster.webp', '/hero/card.svg', '/hero/row-xor.svg', "Hear the crow's call", 'Your keys. Every chain.']) {

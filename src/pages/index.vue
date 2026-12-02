@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const title = 'Fearless Wallet The DeFi Crypto Wallet for Multi-Chain Future',
   description =
-    'Fearless Wallet is an open-source self-custody wallet for browser, iOS, and Android. One Universal Wallet phrase gives you Bitcoin, Solana, TON, EVM, Polkadot, and SORA accounts.',
+    'Fearless Wallet is an open-source self-custody wallet for Mac, iOS, Android, and Chrome. One Universal Wallet phrase restores accounts on each app’s supported networks.',
   keywords =
     'crypto wallet apps, wallet app, wallet web, browser wallet, crypto wallet, blockchain wallet app, bitcoin wallet, solana wallet, ton wallet, SORA Nexus wallet'
 
@@ -30,7 +30,7 @@ useSchemaOrg([
     "@type": "SoftwareApplication",
     name: "Fearless Wallet",
     applicationCategory: "FinanceApplication",
-    operatingSystem: "iOS, Android, Chrome",
+    operatingSystem: "macOS, iOS, Android, Chrome",
     downloadUrl: "https://fearlesswallet.io/download",
     isAccessibleForFree: true,
     offers: {
@@ -44,6 +44,7 @@ useSchemaOrg([
 
 <template>
   <HeroSection class="pb-xl" />
+  <MacFeature class="mb-xxl" />
   <NetworkSection class="mb-xxl" />
   <FeaturesSection class="mb-3xl" />
   <section class="w px-3xs mb-3xl">
@@ -57,14 +58,13 @@ useSchemaOrg([
         One <span class="color-gold">Universal Wallet</span> for the supported ecosystems
       </h2>
       <p class="text-s color-secondary mb-l">
-        Create or import one recovery phrase and use it across the maintained Fearless Wallet apps: iOS, Android, and
-        the browser extension. The wallet roadmap covers Bitcoin, Solana, TON, EVM, Polkadot/Substrate, and SORA
-        Nexus/Taira accounts with open-source wallet core code.
+        Create or import one recovery phrase and use it on Mac, iOS, Android, and in the browser extension for the networks
+        each supports. The wallet roadmap covers Bitcoin, Solana, TON, EVM, Polkadot/Substrate, and SORA Nexus/Taira accounts with open-source wallet core code.
       </p>
       <ul class="ecosystems text-s color-secondary">
         <li>Bitcoin native SegWit accounts for BTC receive, send, balance, and history.</li>
         <li>Solana accounts, SPL Token visibility, and browser-extension dApp connection support.</li>
-        <li>TON accounts in all three apps, with TON Connect for TON apps on iOS and Android.</li>
+        <li>TON accounts on iOS, Android, and in the browser extension, with TON Connect for TON apps on iOS and Android.</li>
         <li>SORA Nexus and Taira accounts: Taira testnet now, Nexus mainnet transfers once they are enabled.</li>
       </ul>
     </div>

@@ -1,22 +1,41 @@
 <script setup lang="ts">
-import { Renderer, Program, Color, Mesh, Triangle, Vec2 } from 'ogl'
+import { Renderer, Program, Color, Mesh, Triangle } from 'ogl'
 
 // The aurora behind every page: ink with a slow plum weather and two very
 // soft drifting glows, pink and ember, each under 18 % and one cycle a
-// minute, as behind the wallet home in the apps. It is drawn at half
-// resolution, 20 times a second, and only while the tab is visible. With
-// reduced motion it is a still picture.
+// minute, as behind the wallet home in the apps.
 const el = ref<HTMLCanvasElement>()
+const reducedMotion = useReducedMotion()
+
+// The Perlin field spans 1.25 lattice cells vertically, whatever the screen
+// size. Sample each cell 64 times per axis; the compositor interpolates
+// between samples. Keep the old half-resolution ceiling for small windows.
+function sampleRatio(width: number, height: number) {
+  return Math.max(1 / width, 1 / height, Math.min(0.5, 80 / height))
+}
 
 const vertex = /* glsl */ `
     attribute vec2 uv;
     attribute vec2 position;
 
-    varying vec2 vUv;
+    uniform float uTime;
+    uniform float uScroll;
+    uniform float uAspect;
+
+    varying vec2 vNoiseAt;
+    varying vec2 vPinkDelta;
+    varying vec2 vEmberDelta;
 
     void main() {
-    vUv = uv;
-    gl_Position = vec4(position, 0, 1);
+      // These coordinates are affine in uv. Interpolation across the
+      // triangle gives each fragment its exact offset from each glow.
+      float t = uTime * 6.2831853 / 60000.0;
+      float drift = uScroll * 0.0004;
+      vec2 p = vec2(uv.x * uAspect, uv.y);
+      vNoiseAt = p * 1.25 + vec2(0.3 * sin(t), drift + 0.22 * cos(t));
+      vPinkDelta = p - vec2(uAspect * (0.2 + 0.14 * sin(t)), 0.74 + 0.12 * cos(t) + drift * 0.6);
+      vEmberDelta = p - vec2(uAspect * (0.82 + 0.12 * cos(t + 1.3)), 0.26 + 0.14 * sin(t + 0.6) + drift * 0.3);
+      gl_Position = vec4(position, 0, 1);
     }
   `
 
@@ -27,11 +46,9 @@ const fragment = /* glsl */ `
     uniform vec3 uPlum;
     uniform vec3 uPink;
     uniform vec3 uEmber;
-    uniform float uTime;
-    uniform float uScroll;
-    uniform vec2 uResolution;
-
-    varying vec2 vUv;
+    varying vec2 vNoiseAt;
+    varying vec2 vPinkDelta;
+    varying vec2 vEmberDelta;
 
     vec4 mod289(vec4 x) {
       return x - floor(x * (1.0 / 13.0)) * 13.0;
@@ -93,19 +110,10 @@ const fragment = /* glsl */ `
     }
 
     void main() {
-      float aspect = uResolution.x / max(uResolution.y, 1.0);
-      vec2 p = vec2(vUv.x * aspect, vUv.y);
-      // One cycle a minute.
-      float t = uTime * 6.2831853 / 60000.0;
-      float drift = uScroll * 0.0004;
-
-      float n = cnoise(p * 1.25 + vec2(0.3 * sin(t), drift + 0.22 * cos(t)));
+      float n = cnoise(vNoiseAt);
       vec3 color = mix(uInk, uPlum, clamp(n * 0.5 + 0.3, 0.0, 1.0) * 0.5);
-
-      vec2 pinkAt = vec2(aspect * (0.2 + 0.14 * sin(t)), 0.74 + 0.12 * cos(t) + drift * 0.6);
-      vec2 emberAt = vec2(aspect * (0.82 + 0.12 * cos(t + 1.3)), 0.26 + 0.14 * sin(t + 0.6) + drift * 0.3);
-      float pink = smoothstep(0.85, 0.0, distance(p, pinkAt));
-      float ember = smoothstep(0.75, 0.0, distance(p, emberAt));
+      float pink = 1.0 - smoothstep(0.0, 0.85, length(vPinkDelta));
+      float ember = 1.0 - smoothstep(0.0, 0.75, length(vEmberDelta));
       color = mix(color, uPink, pink * 0.17);
       color = mix(color, uEmber, ember * 0.11);
 
@@ -119,17 +127,22 @@ const fragment = /* glsl */ `
 let stop: (() => void) | undefined
 
 onMounted(async () => {
+  // Nuxt swaps the server placeholder for this client-only canvas after mount.
   await nextTick()
   if (!el.value) return
+  const width = Math.max(1, window.innerWidth)
+  const height = Math.max(1, window.innerHeight)
 
   let renderer: Renderer
   try {
     renderer = new Renderer({
-      dpr: 0.5,
+      dpr: sampleRatio(width, height),
       canvas: el.value,
-      width: window.innerWidth,
-      height: window.innerHeight,
+      width,
+      height,
       alpha: false,
+      depth: false,
+      autoClear: false,
       antialias: false,
       powerPreference: 'low-power',
     })
@@ -155,6 +168,8 @@ onMounted(async () => {
   const program = new Program(gl, {
     vertex,
     fragment,
+    depthTest: false,
+    depthWrite: false,
     uniforms: {
       uTime: { value: 0 },
       uScroll: { value: 0 },
@@ -162,65 +177,56 @@ onMounted(async () => {
       uPlum: { value: new Color('#3A1060') },
       uPink: { value: new Color('#E6006F') },
       uEmber: { value: new Color('#FF7A1A') },
-      uResolution: { value: new Vec2(window.innerWidth, window.innerHeight) },
+      uAspect: { value: width / height },
     },
   })
 
   const mesh = new Mesh(gl, { geometry, program })
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const frameMs = 50
-  let frame = 0
-  let last = 0
+  let timer: number | undefined
 
   // If the browser takes the GPU context away, the decoration stops and the
   // plain background shows; nothing tries to draw on a lost context.
   const draw = () => {
-    if (!gl.isContextLost()) renderer.render({ scene: mesh })
+    if (document.hidden || gl.isContextLost()) return
+    if (!reducedMotion.value) {
+      program.uniforms.uTime.value = performance.now()
+      program.uniforms.uScroll.value = window.scrollY
+    }
+    renderer.render({ scene: mesh })
   }
   const lost = () => stop?.()
   gl.canvas.addEventListener('webglcontextlost', lost)
 
-  const tick = (now: number) => {
-    frame = requestAnimationFrame(tick)
-    if (now - last < frameMs) return
-    last = now
-    program.uniforms.uTime.value = now
-    draw()
-  }
-
   const run = () => {
-    cancelAnimationFrame(frame)
-    frame = 0
-    if (still.matches || document.hidden) draw()
-    else frame = requestAnimationFrame(tick)
+    window.clearInterval(timer)
+    draw()
+    // The glows take a minute to orbit. Sample at 20 Hz even on 120 Hz displays.
+    if (!reducedMotion.value && !document.hidden) timer = window.setInterval(draw, 50)
   }
 
   const resize = () => {
-    renderer.setSize(window.innerWidth, window.innerHeight)
-    program.uniforms.uResolution.value = new Vec2(window.innerWidth, window.innerHeight)
-    if (!frame) requestAnimationFrame(draw)
-  }
-
-  const scroll = () => {
-    // A still picture for visitors who ask for reduced motion.
-    if (still.matches) return
-    program.uniforms.uScroll.value = window.scrollY
-    if (!frame) requestAnimationFrame(draw)
+    const { innerWidth: width, innerHeight: height } = window
+    if (!width || !height || (renderer.width === width && renderer.height === height)) return
+    renderer.dpr = sampleRatio(width, height)
+    renderer.setSize(width, height)
+    program.uniforms.uAspect.value = width / height
+    draw()
   }
 
   window.addEventListener('resize', resize)
-  window.addEventListener('scroll', scroll, { passive: true })
   document.addEventListener('visibilitychange', run)
-  still.addEventListener('change', run)
+  const stopWatchingMotion = watch(reducedMotion, run)
   run()
 
   stop = () => {
-    cancelAnimationFrame(frame)
+    window.clearInterval(timer)
     gl.canvas.removeEventListener('webglcontextlost', lost)
     window.removeEventListener('resize', resize)
-    window.removeEventListener('scroll', scroll)
     document.removeEventListener('visibilitychange', run)
-    still.removeEventListener('change', run)
+    stopWatchingMotion()
+    geometry.remove()
+    program.remove()
+    stop = undefined
   }
 })
 

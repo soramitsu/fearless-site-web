@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { macAppUrl } from '~/lib/appLinks'
+
 const benefits = [
   { icon: 'networks', to: 50, suffix: '+', subline: 'networks' },
   { icon: 'users', to: 250, suffix: 'k+', subline: 'users' },
-  { icon: 'wallets', to: 3, suffix: '', subline: 'platforms' },
+  { icon: 'wallets', to: 4, suffix: '', subline: 'platforms' },
 ]
 
 const isTrailerOpen = ref(false)
@@ -20,11 +22,12 @@ const isTrailerOpen = ref(false)
           Open-Source <span class="sun">Universal</span> Wallet
         </h1>
         <p class="tier color-secondary text-s mb-m" style="--tier: 2">
-          One self-custody wallet for browser, iOS, and Android, with one phrase for Bitcoin, Solana, TON, EVM,
-          Polkadot, and SORA accounts.
+          Manage your crypto on Mac, iPhone, iPad, Android, or in your browser. Your recovery phrase lets you
+          restore accounts on each platform’s supported networks.
         </p>
         <div class="tier buttons mb-l" style="--tier: 3">
           <GetAppButtons accent />
+          <Button :href="macAppUrl" title="Get Mac app" icon="appstore" target="_blank" accent />
           <button class="trailer-button press px-s py-xs text-s" type="button" @click="isTrailerOpen = true">
             Watch the trailer
           </button>

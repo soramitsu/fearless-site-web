@@ -6,9 +6,12 @@ import { defineNuxtPlugin } from '#app'
 // animation that waits on it), turning it off restores it.
 export default defineNuxtPlugin(() => {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const preference = useReducedMotion()
   const apply = () => {
+    preference.value = reduced.matches
     document.documentElement.classList.toggle('motion', !reduced.matches)
     if (reduced.matches) document.documentElement.classList.remove('launch')
   }
+  apply()
   reduced.addEventListener('change', apply)
 })

@@ -21,6 +21,27 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   modules: ['@nuxt/image', '@nuxt/content', '@nuxtjs/sitemap'],
 
+  // The homepage bundle already contains the hero styles. Link it from the
+  // initial HTML so hydration doesn't discover its stylesheet a round trip later.
+  features: {
+    inlineStyles: id => Boolean(id?.includes('.vue') && !id.endsWith('/pages/index.vue') && !id.includes('/components/Hero/')),
+  },
+
+  // Include the small home payload with the HTML on a direct visit. Nuxt
+  // still emits the payload file for navigation from another page.
+  experimental: { payloadExtraction: 'client' },
+
+  hooks: {
+    'build:manifest'(manifest) {
+      // Wait for section visibility and the motion preference before fetching
+      // either network graphic. Nuxt otherwise prefetches both from the HTML.
+      for (const component of ['components/Network/Visual.client.vue', 'components/Network/Still.vue']) {
+        const chunk = manifest[component]
+        if (chunk) chunk.prefetch = false
+      }
+    },
+  },
+
   content: {
     sources: {
       content: { driver: 'fs', base: fileURLToPath(new URL('./src/content', import.meta.url)) },
@@ -50,6 +71,7 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/': { prerender: true },
     '/.well-known/assetlinks.json': {
       headers: {
         'cache-control': 'public, max-age=300, must-revalidate',
